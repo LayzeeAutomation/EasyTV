@@ -46,7 +46,8 @@ hdmi_inputs: 3
 | `name` | friendly name | Title on the card and remote |
 | `tv_type` | `generic` | Command preset: `roku`, `google_tv`, `samsung`, `generic` |
 | `media_player_entity` | | Roku only: `media_player.*` or `select.*` used to launch apps |
-| `card_type` | `single` | `single` (one row) or `double` (two rows) |
+| `card_type` | `single` | `single` (one row), `double` (two rows), or `tile` (small square showing on/off and the current app; tap opens the remote) |
+| `icon` | `mdi:television` | Tile icon |
 | `compact_buttons` / `compact_button_order` | all | Which quick buttons show on the card, and their order |
 | `no_button_background` / `no_button_border` | `false` | Flatter quick buttons |
 | `show_apps` | `true` | Show app shortcuts in the full remote |

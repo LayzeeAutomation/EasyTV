@@ -1,7 +1,7 @@
-// EasyTV Card v1.0.32
+// EasyTV Card v1.0.33
 // https://github.com/LayzeeAutomation/EasyTV
 
-const CARD_VERSION = '1.0.32';
+const CARD_VERSION = '1.0.33';
 
 // The overlay renders at a fixed design width, then scales evenly to fit the
 // viewport height and width without losing its proportions.
@@ -167,6 +167,31 @@ function buildCmds(cfg) {
   return out;
 }
 
+// What the TV is doing, for the tile card: on/off plus the current app
+// when the integration reports one (Roku select/media_player, Android TV
+// Remote's current_activity package mapped to a friendly app name).
+function tvStatus(hass, cfg) {
+  const st = hass && hass.states[cfg.entity];
+  if (!st) return { on: false, label: 'Unavailable' };
+  if (st.state === 'unavailable') return { on: false, label: 'Unavailable' };
+  const on = st.state === 'on';
+  if (!on) return { on: false, label: 'Off' };
+  let app = '';
+  const mp = cfg.media_player_entity && hass.states[cfg.media_player_entity];
+  if (mp) {
+    app = cfg.media_player_entity.startsWith('select.')
+      ? mp.state
+      : (mp.attributes.app_name || mp.attributes.source || '');
+  }
+  if (!app && st.attributes.current_activity) {
+    const pkg = st.attributes.current_activity;
+    const known = APP_SHORTCUTS.find(a => Object.values(a.commands || {}).includes(pkg));
+    app = known ? known.label : '';
+  }
+  if (!app || ['unknown', 'unavailable', 'Home', 'Roku Dynamic Menu', 'Roku'].includes(app)) app = 'On';
+  return { on: true, label: app };
+}
+
 // Light haptic tap in the HA companion apps (ignored in browsers).
 let HAPTICS_ON = true;
 function haptic(type = 'light') {
@@ -254,6 +279,31 @@ const CARD_STYLES = `
 
   .etv-card {
     /* No entry animation — avoids repaint flicker on hass updates */
+  }
+
+  /* ════ TILE ════ */
+  .compact-tile {
+    display: flex; flex-direction: column; align-items: flex-start; justify-content: space-between;
+    gap: 8px; padding: 12px; box-sizing: border-box; height: 100%; min-height: 84px;
+    cursor: pointer; -webkit-tap-highlight-color: transparent; user-select: none;
+    transition: transform 0.1s;
+  }
+  .compact-tile:active { transform: scale(0.96); }
+  .compact-tile .tv-icon-wrap {
+    width: 34px; height: 34px; border-radius: 11px;
+    display: flex; align-items: center; justify-content: center;
+    background: var(--easytv-btn-bg);
+  }
+  .compact-tile .tv-icon { --mdc-icon-size: 19px; color: var(--easytv-muted); }
+  .compact-tile.is-on .tv-icon-wrap {
+    background: color-mix(in srgb, var(--easytv-tv-icon-color) 18%, transparent);
+  }
+  .compact-tile.is-on .tv-icon { color: var(--easytv-tv-icon-color); }
+  .compact-tile .tv-info { width: 100%; }
+  .compact-tile .tv-name { font-size: 13px; }
+  .tv-state {
+    font-size: 11px; color: var(--easytv-muted); margin-top: 2px;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
   }
 
   /* ════ SINGLE ROW ════ */
@@ -1125,6 +1175,17 @@ class EasyTVCard extends HTMLElement {
       if (el) el.textContent = name;
       this._renderedName = name;
     }
+    if (this._config.card_type === 'tile') {
+      const st = tvStatus(hass, this._config);
+      const key = st.on + '|' + st.label;
+      if (key !== this._renderedStatus) {
+        const card = this.shadowRoot.querySelector('.compact-tile');
+        const lbl = this.shadowRoot.querySelector('.tv-state');
+        if (card) card.classList.toggle('is-on', st.on);
+        if (lbl) lbl.textContent = st.label;
+        this._renderedStatus = key;
+      }
+    }
   }
 
   setConfig(config) {
@@ -1189,7 +1250,7 @@ class EasyTVCard extends HTMLElement {
       const btn = e.target.closest('[data-action]');
       if (!btn) return;
       const action = btn.dataset.action;
-      if (action === 'open-overlay') { this._openOverlay(); return; }
+      if (action === 'open-overlay') { haptic('light'); this._openOverlay(); return; }
       if (action === 'quick-action') {
         const cmds = buildCmds(this._config);
         const def  = QUICK_ACTION_DEFS[btn.dataset.qa];
@@ -1212,7 +1273,18 @@ class EasyTVCard extends HTMLElement {
       return `<div class="${cls}" data-action="quick-action" data-qa="${key}" title="${def.label}"><ha-icon icon="${def.icon}"></ha-icon></div>`;
     };
 
-    if (cardType === 'single') {
+    if (cardType === 'tile') {
+      const st = tvStatus(this._hass, cfg);
+      wrapper.innerHTML = `
+        <div class="etv-card compact-tile ${st.on ? 'is-on' : ''}" data-action="open-overlay" title="Open remote">
+          <div class="tv-icon-wrap"><ha-icon class="tv-icon" icon="${cfg.icon || 'mdi:television'}"></ha-icon></div>
+          <div class="tv-info">
+            <div class="tv-name">${name}</div>
+            <div class="tv-state">${st.label}</div>
+          </div>
+        </div>`;
+      this._renderedStatus = st.on + '|' + st.label;
+    } else if (cardType === 'single') {
       const qaPillBtns = orderedKeys.map(k => makeBtn(k, 'qa-pill-btn')).join('');
       wrapper.innerHTML = `
         <div class="etv-card compact-single ${extraCls}">
@@ -1281,7 +1353,7 @@ class EasyTVCard extends HTMLElement {
     }
   }
 
-  getCardSize() { return this._config?.card_type === 'double' ? 2 : 1; }
+  getCardSize() { const t = this._config?.card_type; return t === 'double' || t === 'tile' ? 2 : 1; }
 }
 
 // ── Editor ────────────────────────────────────────────────────────────────────
@@ -1392,6 +1464,7 @@ class EasyTVCardEditor extends HTMLElement {
           <select class="etv-select" data-key="card_type">
             <option value="single"${(cfg.card_type || 'single') === 'single' ? ' selected' : ''}>Single row</option>
             <option value="double"${cfg.card_type === 'double' ? ' selected' : ''}>Double row</option>
+            <option value="tile"${cfg.card_type === 'tile' ? ' selected' : ''}>Tile (tap opens remote)</option>
           </select>
         </div>
       </div>
