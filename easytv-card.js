@@ -1,7 +1,7 @@
-// EasyTV Card v1.0.33
+// EasyTV Card v1.0.34
 // https://github.com/LayzeeAutomation/EasyTV
 
-const CARD_VERSION = '1.0.33';
+const CARD_VERSION = '1.0.34';
 
 // The overlay renders at a fixed design width, then scales evenly to fit the
 // viewport height and width without losing its proportions.
@@ -950,7 +950,14 @@ function buildAppRow(cfg, getHass) {
 // ── Overlay Element ───────────────────────────────────────────────────────────
 
 class EasyTVOverlayEl extends HTMLElement {
-  constructor() { super(); this.attachShadow({ mode: 'open' }); }
+  constructor() {
+    super();
+    this.attachShadow({ mode: 'open' });
+    // Keep taps on the remote to itself. Otherwise a pop-up underneath (Bubble Card
+    // closes on any click outside it) treats every button press as a tap outside
+    // and closes, so closing the remote dropped you back on the dashboard.
+    this.addEventListener('click', (e) => e.stopPropagation());
+  }
 
   _requestClose() {
     this.dispatchEvent(new CustomEvent('etv-close', { bubbles: true, composed: true }));
