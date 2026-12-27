@@ -1,15 +1,20 @@
-// EasyTV Card v1.0.13
+// EasyTV Card v1.0.31
 // https://github.com/LayzeeAutomation/EasyTV
 
-const CARD_VERSION = '1.0.13';
+const CARD_VERSION = '1.0.31';
+
+// The overlay renders at a fixed design width, then scales evenly to fit the
+// viewport height and width without losing its proportions.
+const OVERLAY_DESIGN_WIDTH = 400;
+const OVERLAY_MAX_SCALE = 1.8;
 
 // ── TV Presets ────────────────────────────────────────────────────────────────
 
 const TV_PRESETS = {
-  roku:       { up:'up', down:'down', left:'left', right:'right', select:'select', back:'back', home:'home', play:'play', pause:'pause', stop:'stop', forward:'forward', reverse:'reverse', volume_up:'volume_up', volume_down:'volume_down', volume_mute:'volume_mute', power:'power', info:'info', replay:'replay', channel_up:'channel_up', channel_down:'channel_down' },
+  roku:       { up:'up', down:'down', left:'left', right:'right', select:'select', back:'back', home:'home', play:'play', pause:'pause', stop:'stop', forward:'forward', reverse:'reverse', volume_up:'volume_up', volume_down:'volume_down', volume_mute:'volume_mute', power:'power', info:'info', replay:'replay', source:'input_av1', channel_up:'channel_up', channel_down:'channel_down' },
   google_tv:  { up:'DPAD_UP', down:'DPAD_DOWN', left:'DPAD_LEFT', right:'DPAD_RIGHT', select:'DPAD_CENTER', back:'BACK', home:'HOME', play:'MEDIA_PLAY_PAUSE', pause:'MEDIA_PAUSE', stop:'MEDIA_STOP', forward:'MEDIA_NEXT', reverse:'MEDIA_PREVIOUS', volume_up:'VOLUME_UP', volume_down:'VOLUME_DOWN', volume_mute:'VOLUME_MUTE', power:'POWER', info:'INFO', source:'TV', channel_up:'CHANNEL_UP', channel_down:'CHANNEL_DOWN' },
   samsung:    { up:'KEY_UP', down:'KEY_DOWN', left:'KEY_LEFT', right:'KEY_RIGHT', select:'KEY_ENTER', back:'KEY_RETURN', home:'KEY_HOME', play:'KEY_PLAY', pause:'KEY_PAUSE', stop:'KEY_STOP', forward:'KEY_FF', reverse:'KEY_REWIND', volume_up:'KEY_VOLUP', volume_down:'KEY_VOLDOWN', volume_mute:'KEY_MUTE', power:'KEY_POWER', info:'KEY_INFO', source:'KEY_SOURCE', channel_up:'KEY_CHUP', channel_down:'KEY_CHDOWN' },
-  generic:    { up:'up', down:'down', left:'left', right:'right', select:'select', back:'back', home:'home', play:'play', pause:'pause', stop:'stop', forward:'forward', reverse:'reverse', volume_up:'volume_up', volume_down:'volume_down', volume_mute:'volume_mute', power:'power', channel_up:'channel_up', channel_down:'channel_down' },
+  generic:    { up:'up', down:'down', left:'left', right:'right', select:'select', back:'back', home:'home', play:'play', pause:'pause', stop:'stop', forward:'forward', reverse:'reverse', volume_up:'volume_up', volume_down:'volume_down', volume_mute:'volume_mute', power:'power', info:'info', source:'input_av1', channel_up:'channel_up', channel_down:'channel_down' },
 };
 
 // ── App Shortcuts ────────────────────────────────────────────────────────────
@@ -20,6 +25,8 @@ const APP_SHORTCUTS = [
     label: 'Netflix',
     icon: 'mdi:netflix',
     bg: '#E50914', fg: '#ffffff',
+    deep: 'netflix://',
+    roku: 'Netflix',
     commands: { google_tv: 'com.netflix.atv', generic: 'com.netflix.atv', samsung: 'KEY_NETFLIX', roku: '12' },
   },
   {
@@ -27,34 +34,43 @@ const APP_SHORTCUTS = [
     label: 'YouTube',
     icon: 'mdi:youtube',
     bg: '#FF0000', fg: '#ffffff',
+    deep: 'https://www.youtube.com',
+    roku: 'YouTube',
     commands: { google_tv: 'com.google.android.youtube.tv', generic: 'com.google.android.youtube.tv', samsung: 'com.google.android.youtube.tv', roku: '195316' },
   },
   {
     id: 'bbc_iplayer',
     label: 'iPlayer',
     icon: 'mdi:television-play',
-    bg: '#FF6B00', fg: '#ffffff',
+    bg: '#FF4C70', fg: '#ffffff',
+    deep: 'https://www.bbc.co.uk/iplayer',
+    roku: 'BBC iPlayer',
     commands: { google_tv: 'bbc.iplayer.android', generic: 'bbc.iplayer.android', samsung: 'bbc.iplayer.android', roku: '2285' },
   },
   {
     id: 'itvx',
     label: 'ITVX',
     icon: 'mdi:television-play',
-    bg: '#000000', fg: '#8B5CF6',
+    bg: '#FFC700', fg: '#1a1a1a',
+    roku: 'ITVX',
     commands: { google_tv: 'air.ITVMobile', generic: 'air.ITVMobile', samsung: 'air.ITVMobile', roku: '65287' },
   },
   {
     id: 'prime_video',
     label: 'Prime',
-    icon: 'mdi:amazon',
+    icon: 'mdi:package-variant',
     bg: '#00A8E1', fg: '#ffffff',
+    deep: 'https://app.primevideo.com',
+    roku: 'Prime Video',
     commands: { google_tv: 'com.amazon.amazonvideo.livingroom', generic: 'com.amazon.amazonvideo.livingroom', samsung: 'KEY_PRIMEVIDEO', roku: '13' },
   },
   {
     id: 'disney_plus',
     label: 'Disney+',
-    icon: 'mdi:disney-plus',
+    icon: 'mdi:castle',
     bg: '#0A1931', fg: '#ffffff',
+    deep: 'https://www.disneyplus.com',
+    roku: 'Disney Plus',
     commands: { google_tv: 'com.disney.disneyplus', generic: 'com.disney.disneyplus', samsung: 'KEY_DISNEYPLUS', roku: '291097' },
   },
   {
@@ -62,6 +78,7 @@ const APP_SHORTCUTS = [
     label: 'All 4',
     icon: 'mdi:television-play',
     bg: '#8C1EFF', fg: '#ffffff',
+    roku: 'Channel 4',
     commands: { google_tv: 'air.com.channel4.vodclient', generic: 'air.com.channel4.vodclient', samsung: 'air.com.channel4.vodclient', roku: '52305' },
   },
   {
@@ -69,6 +86,7 @@ const APP_SHORTCUTS = [
     label: 'Spotify',
     icon: 'mdi:spotify',
     bg: '#1DB954', fg: '#ffffff',
+    roku: 'Spotify Music',
     commands: { google_tv: 'com.spotify.tv.android', generic: 'com.spotify.tv.android', samsung: 'com.spotify.tv.android', roku: '22297' },
   },
   {
@@ -76,6 +94,8 @@ const APP_SHORTCUTS = [
     label: 'Apple TV+',
     icon: 'mdi:apple',
     bg: '#1C1C1E', fg: '#ffffff',
+    deep: 'https://tv.apple.com',
+    roku: 'Apple TV',
     commands: { google_tv: 'com.apple.atve.amazon.appletv', generic: 'com.apple.atve.amazon.appletv', samsung: 'com.apple.atve.sony.appletv', roku: '551012' },
   },
   {
@@ -83,6 +103,8 @@ const APP_SHORTCUTS = [
     label: 'Plex',
     icon: 'mdi:plex',
     bg: '#E5A00D', fg: '#000000',
+    deep: 'plex://',
+    roku: 'Plex',
     commands: { google_tv: 'com.plexapp.android', generic: 'com.plexapp.android', samsung: 'com.plexapp.android', roku: '13535' },
   },
 ];
@@ -154,15 +176,30 @@ function sendApp(hass, cfg, appId) {
   const app    = APP_SHORTCUT_MAP[appId];
   if (!app || !hass) return;
   const tvType = cfg.tv_type || 'generic';
-  const command = app.commands[tvType] || app.commands.generic;
-  if (!command) return;
+
   if (tvType === 'roku') {
     const mpEntity = cfg.media_player_entity;
     if (!mpEntity) { console.warn('EasyTV: media_player_entity required for Roku'); return; }
-    hass.callService('media_player', 'select_source', { entity_id: mpEntity, source: command });
-  } else {
-    hass.callService('remote', 'send_command', { entity_id: cfg.entity, command });
+    const launchName = app.roku || app.commands.roku;
+    if (!launchName) return;
+    if (mpEntity.startsWith('select.')) {
+      hass.callService('select', 'select_option', { entity_id: mpEntity, option: launchName });
+    } else {
+      hass.callService('media_player', 'select_source', { entity_id: mpEntity, source: launchName });
+    }
+    return;
   }
+
+  if (tvType === 'google_tv') {
+    const activity = app.deep || app.commands.google_tv || app.commands.generic;
+    if (!activity) return;
+    hass.callService('remote', 'turn_on', { entity_id: cfg.entity, activity });
+    return;
+  }
+
+  const command = app.commands[tvType] || app.commands.generic;
+  if (!command) return;
+  hass.callService('remote', 'send_command', { entity_id: cfg.entity, command });
 }
 
 // ── Compact Card Styles ───────────────────────────────────────────────────────
@@ -216,14 +253,16 @@ const CARD_STYLES = `
     font-weight: 600; font-size: 13px; color: var(--easytv-text);
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; line-height: 1.2;
   }
-  .c-actions { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+  .c-actions { display: flex; align-items: center; gap: 8px; flex: 0 1 auto; min-width: 0; }
 
   .qa-pill {
     display: flex; align-items: stretch;
     background: var(--easytv-pill-bg);
     border: 1px solid var(--easytv-pill-border);
-    border-radius: 12px; overflow: hidden;
+    border-radius: 12px; overflow-x: auto; overflow-y: hidden;
+    scrollbar-width: none; max-width: 100%;
   }
+  .qa-pill::-webkit-scrollbar { display: none; }
   .qa-pill-btn {
     display: flex; align-items: center; justify-content: center;
     width: 40px; height: 38px;
@@ -232,7 +271,9 @@ const CARD_STYLES = `
     -webkit-tap-highlight-color: transparent; flex-shrink: 0;
   }
   .qa-pill-btn:not(:last-child) { border-right: 1px solid var(--easytv-pill-border); }
-  .qa-pill-btn:hover  { background: var(--easytv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .qa-pill-btn:hover  { background: var(--easytv-btn-hover); }
+  }
   .qa-pill-btn:active { background: var(--easytv-btn-active); transform: scale(0.91); }
   .qa-pill-btn ha-icon { --mdc-icon-size: 18px; }
 
@@ -244,7 +285,9 @@ const CARD_STYLES = `
     transition: background 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent; flex-shrink: 0;
   }
-  .icon-btn:hover  { background: var(--easytv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .icon-btn:hover  { background: var(--easytv-btn-hover); }
+  }
   .icon-btn:active { background: var(--easytv-btn-active); transform: scale(0.92); }
   .icon-btn ha-icon { --mdc-icon-size: 20px; }
 
@@ -258,7 +301,7 @@ const CARD_STYLES = `
     justify-content: space-between; gap: 10px; padding-bottom: 12px;
   }
   .d-top-left { display: flex; align-items: center; gap: 10px; flex: 1; min-width: 0; }
-  .d-actions { display: flex; gap: 6px; }
+  .d-actions { display: flex; gap: 6px; flex-wrap: wrap; }
   .d-qa-btn {
     flex: 1; height: 42px; border-radius: 10px;
     display: flex; align-items: center; justify-content: center;
@@ -267,7 +310,9 @@ const CARD_STYLES = `
     transition: background 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent;
   }
-  .d-qa-btn:hover  { background: var(--easytv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .d-qa-btn:hover  { background: var(--easytv-btn-hover); }
+  }
   .d-qa-btn:active { background: var(--easytv-btn-active); transform: scale(0.93); }
   .d-qa-btn ha-icon { --mdc-icon-size: 20px; }
 
@@ -281,7 +326,7 @@ const CARD_STYLES = `
 const OVERLAY_STYLES = `
   :host {
     position: fixed; top: 0; left: 0; right: 0; bottom: 0; z-index: 999999;
-    display: flex; flex-direction: column;
+    display: flex; align-items: flex-start; justify-content: center; overflow: hidden;
     font-family: var(--paper-font-body1_-_font-family, sans-serif);
     animation: etvFadeIn 0.2s ease;
     background: rgba(10,10,18,0.65);
@@ -322,9 +367,21 @@ const OVERLAY_STYLES = `
     from { opacity: 0; transform: translateY(16px); }
     to   { opacity: 1; transform: translateY(0); }
   }
+  .overlay-stage {
+    position: relative; overflow: hidden; flex-shrink: 0;
+  }
+  .overlay-inner {
+    display: flex; flex-direction: column;
+    width: 400px;
+    transform-origin: top left;
+  }
   .overlay-header {
     display: flex; align-items: center; gap: 12px;
-    padding: 18px 20px 14px; flex-shrink: 0;
+    padding: calc(env(safe-area-inset-top, 0px) + 18px)
+             calc(env(safe-area-inset-right, 0px) + 20px)
+             14px
+             calc(env(safe-area-inset-left, 0px) + 20px);
+    flex-shrink: 0;
     border-bottom: 1px solid var(--etv-border);
   }
   .overlay-header ha-icon { --mdc-icon-size: 24px; color: var(--etv-text); }
@@ -337,13 +394,19 @@ const OVERLAY_STYLES = `
     box-shadow: inset 0 1px 0 var(--etv-highlight);
     transition: background 0.15s; flex-shrink: 0; color: var(--etv-text);
   }
-  .close-btn:hover  { background: var(--etv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .close-btn:hover  { background: var(--etv-btn-hover); }
+  }
   .close-btn:active { background: var(--etv-btn-active); }
   .close-btn ha-icon { --mdc-icon-size: 20px; }
   .overlay-body {
     flex: 1; overflow-y: auto; -webkit-overflow-scrolling: touch;
     display: flex; flex-direction: column; align-items: center;
-    padding: 20px 20px 32px; gap: 20px;
+    padding: 20px
+             calc(env(safe-area-inset-right, 0px) + 20px)
+             calc(env(safe-area-inset-bottom, 0px) + 32px)
+             calc(env(safe-area-inset-left, 0px) + 20px);
+    gap: 20px;
   }
   .power-row { display: flex; align-items: center; justify-content: space-between; width: 100%; }
   .power-btn {
@@ -355,7 +418,9 @@ const OVERLAY_STYLES = `
     transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent;
   }
-  .power-btn:hover  { background: var(--etv-power-hover); box-shadow: inset 0 1px 0 rgba(255,120,120,0.2), 0 0 20px rgba(220,50,50,0.6); }
+  @media (hover: hover) and (pointer: fine) {
+    .power-btn:hover  { background: var(--etv-power-hover); box-shadow: inset 0 1px 0 rgba(255,120,120,0.2), 0 0 20px rgba(220,50,50,0.6); }
+  }
   .power-btn:active { background: var(--etv-power-active); transform: scale(0.92); box-shadow: none; }
   .power-btn ha-icon { --mdc-icon-size: 26px; }
   .source-btn {
@@ -366,30 +431,39 @@ const OVERLAY_STYLES = `
     cursor: pointer; color: var(--etv-text);
     transition: background 0.15s, transform 0.1s; -webkit-tap-highlight-color: transparent;
   }
-  .source-btn:hover  { background: var(--etv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .source-btn:hover  { background: var(--etv-btn-hover); }
+  }
   .source-btn:active { background: var(--etv-btn-active); transform: scale(0.92); }
   .source-btn ha-icon { --mdc-icon-size: 24px; }
   .dpad-scene {
     position: relative;
-    width: min(300px, calc(100vw - 40px));
+    width: min(300px, calc(100% - 40px));
     padding: 24px; box-sizing: border-box; flex-shrink: 0;
   }
   .dpad-scene.numpad-mode { padding: 0; }
+  .dpad-scene.source-mode { padding: 0; }
   .dpad-wrap { position: relative; width: 100%; aspect-ratio: 1; }
   .dpad-wrap svg { width: 100%; height: 100%; display: block; overflow: visible; }
+  .dpad-disc { fill: rgba(255,255,255,0.03); stroke: rgba(255,255,255,0.10); stroke-width: 1; }
   .dpad-petal {
     fill: url(#petalGrad); stroke: rgba(255,255,255,0.18); stroke-width: 1;
     cursor: pointer; transition: fill 0.15s; -webkit-tap-highlight-color: transparent;
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
   }
-  .dpad-petal:hover  { fill: url(#petalGradHover); }
+  @media (hover: hover) and (pointer: fine) {
+    .dpad-petal:hover  { fill: url(#petalGradHover); }
+  }
   .dpad-petal:active { fill: url(#petalGradActive); }
   .dpad-center {
-    fill: url(#centerGrad); stroke: rgba(255,255,255,0.2); stroke-width: 1.5;
+    fill: rgba(150,90,255,0.15); stroke: rgba(170,120,255,0.35); stroke-width: 1;
     cursor: pointer; transition: fill 0.15s; -webkit-tap-highlight-color: transparent;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
   }
-  .dpad-center:hover  { fill: url(#centerGradHover); }
-  .dpad-center:active { fill: url(#centerGradActive); }
+  @media (hover: hover) and (pointer: fine) {
+    .dpad-center:hover  { fill: rgba(150,90,255,0.26); }
+  }
+  .dpad-center:active { fill: rgba(150,90,255,0.38); }
   .dpad-arrow-icon { fill: rgba(255,255,255,0.75); pointer-events: none; }
   .dpad-ok { fill: rgba(255,255,255,0.85); font-size: 14px; font-weight: 700; pointer-events: none; dominant-baseline: middle; text-anchor: middle; }
   .numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; box-sizing: border-box; }
@@ -401,7 +475,9 @@ const OVERLAY_STYLES = `
     transition: background 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent; aspect-ratio: 1; user-select: none;
   }
-  .num-btn:hover  { background: var(--etv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .num-btn:hover  { background: var(--etv-btn-hover); }
+  }
   .num-btn:active { background: var(--etv-btn-active); transform: scale(0.93); box-shadow: none; }
   .num-btn .num-digit { font-size: 20px; font-weight: 700; line-height: 1; }
   .num-btn .num-label { font-size: 8px; letter-spacing: 0.12em; color: var(--etv-muted); margin-top: 2px; }
@@ -413,10 +489,37 @@ const OVERLAY_STYLES = `
     transition: background 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent; aspect-ratio: 1; user-select: none;
   }
-  .num-back:hover  { background: var(--etv-btn-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .num-back:hover  { background: var(--etv-btn-hover); }
+  }
   .num-back:active { background: var(--etv-btn-active); transform: scale(0.93); }
   .num-back ha-icon { --mdc-icon-size: 22px; }
   .num-spacer { aspect-ratio: 1; }
+  .source-grid { display: flex; flex-direction: column; gap: 10px; width: 100%; box-sizing: border-box; }
+  .src-btn {
+    display: flex; align-items: center; justify-content: center;
+    height: 48px; border-radius: 14px;
+    background: var(--etv-btn-bg); border: 1px solid var(--etv-border);
+    box-shadow: inset 0 1px 0 var(--etv-highlight), 0 2px 6px rgba(0,0,0,0.3);
+    cursor: pointer; color: var(--etv-text); font-size: 15px; font-weight: 600;
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  .src-btn:active { background: var(--etv-btn-active); transform: scale(0.98); }
+  .src-back {
+    display: flex; align-items: center; justify-content: center;
+    height: 48px; border-radius: 14px;
+    background: var(--etv-btn-bg); border: 1px solid var(--etv-border);
+    box-shadow: inset 0 1px 0 var(--etv-highlight), 0 2px 6px rgba(0,0,0,0.3);
+    cursor: pointer; color: var(--etv-text);
+    transition: background 0.15s, transform 0.1s;
+    -webkit-tap-highlight-color: transparent; user-select: none;
+  }
+  @media (hover: hover) and (pointer: fine) {
+    .src-back:hover  { background: var(--etv-btn-hover); }
+  }
+  .src-back:active { background: var(--etv-btn-active); transform: scale(0.93); }
+  .src-back ha-icon { --mdc-icon-size: 22px; }
   .corner-btn {
     position: absolute; width: 48px; height: 48px; border-radius: 50%;
     display: flex; align-items: center; justify-content: center;
@@ -426,7 +529,9 @@ const OVERLAY_STYLES = `
     transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent;
   }
-  .corner-btn:hover  { background: var(--etv-btn-hover); box-shadow: inset 0 1px 0 var(--etv-highlight), 0 0 12px rgba(255,255,255,0.08); }
+  @media (hover: hover) and (pointer: fine) {
+    .corner-btn:hover  { background: var(--etv-btn-hover); box-shadow: inset 0 1px 0 var(--etv-highlight), 0 0 12px rgba(255,255,255,0.08); }
+  }
   .corner-btn ha-icon { --mdc-icon-size: 22px; }
   .corner-toggle { top: 24px; left: 24px; transform: translate(-50%, -50%); }
   .corner-toggle:active { background: var(--etv-btn-active); box-shadow: none; transform: translate(-50%,-50%) scale(0.92); }
@@ -455,9 +560,13 @@ const OVERLAY_STYLES = `
     cursor: pointer; color: var(--etv-text);
     transition: background 0.15s; -webkit-tap-highlight-color: transparent; user-select: none;
   }
-  .pill-wrap-vol .pill-half:hover  { background: var(--etv-vol-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .pill-wrap-vol .pill-half:hover  { background: var(--etv-vol-hover); }
+  }
   .pill-wrap-vol .pill-half:active { background: var(--etv-vol-active); }
-  .pill-wrap-ch  .pill-half:hover  { background: var(--etv-ch-hover); }
+  @media (hover: hover) and (pointer: fine) {
+    .pill-wrap-ch  .pill-half:hover  { background: var(--etv-ch-hover); }
+  }
   .pill-wrap-ch  .pill-half:active { background: var(--etv-ch-active); }
   .pill-half ha-icon { --mdc-icon-size: 22px; }
   .pill-half span { font-size: 9px; color: var(--etv-muted); letter-spacing: 0.03em; }
@@ -472,7 +581,9 @@ const OVERLAY_STYLES = `
     transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent;
   }
-  .pb-btn-wide:hover  { background: var(--etv-play-hover); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 16px rgba(255,255,255,0.18); }
+  @media (hover: hover) and (pointer: fine) {
+    .pb-btn-wide:hover  { background: var(--etv-play-hover); box-shadow: inset 0 1px 0 rgba(255,255,255,0.2), 0 0 16px rgba(255,255,255,0.18); }
+  }
   .pb-btn-wide:active { background: var(--etv-play-active); transform: scale(0.97); box-shadow: none; }
   .pb-btn-wide ha-icon { --mdc-icon-size: 28px; }
   .centre-row2 { display: flex; gap: 8px; }
@@ -485,7 +596,9 @@ const OVERLAY_STYLES = `
     transition: background 0.15s, box-shadow 0.15s, transform 0.1s;
     -webkit-tap-highlight-color: transparent;
   }
-  .pb-btn:hover  { background: var(--etv-btn-hover); box-shadow: inset 0 1px 0 var(--etv-highlight), 0 0 10px rgba(255,255,255,0.07); }
+  @media (hover: hover) and (pointer: fine) {
+    .pb-btn:hover  { background: var(--etv-btn-hover); box-shadow: inset 0 1px 0 var(--etv-highlight), 0 0 10px rgba(255,255,255,0.07); }
+  }
   .pb-btn:active { background: var(--etv-btn-active); transform: scale(0.93); box-shadow: none; }
   .pb-btn ha-icon { --mdc-icon-size: 22px; }
   .app-row {
@@ -501,18 +614,23 @@ const OVERLAY_STYLES = `
     scroll-snap-align: start;
     display: flex; flex-direction: column; align-items: center; justify-content: center;
     gap: 5px; padding: 10px 6px; border-radius: 14px; cursor: pointer;
-    transition: transform 0.15s, filter 0.15s, box-shadow 0.15s;
+    transition: transform 0.15s, background 0.15s, box-shadow 0.15s;
     -webkit-tap-highlight-color: transparent; user-select: none;
-    border: 1px solid transparent;
-    box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 rgba(255,255,255,0.12);
+    background: var(--etv-btn-bg);
+    border: 1px solid var(--etv-border);
+    box-shadow: 0 2px 8px rgba(0,0,0,0.4), inset 0 1px 0 var(--etv-highlight);
     box-sizing: border-box;
+    color: var(--etv-text);
   }
-  .app-btn:hover  { filter: brightness(1.15); box-shadow: 0 4px 14px rgba(0,0,0,0.5), inset 0 1px 0 rgba(255,255,255,0.18); }
-  .app-btn:active { transform: scale(0.91); filter: brightness(0.9); box-shadow: none; }
-  .app-btn ha-icon { --mdc-icon-size: 26px; }
+  @media (hover: hover) and (pointer: fine) {
+    .app-btn:hover  { filter: brightness(1.35); box-shadow: 0 4px 14px rgba(0,0,0,0.5), inset 0 1px 0 var(--etv-highlight); }
+  }
+  .app-btn:active { filter: brightness(0.9); transform: scale(0.91); box-shadow: none; }
+  .app-btn ha-icon { --mdc-icon-size: 26px; color: rgba(255,255,255,0.9); }
   .app-btn span {
     font-size: 10px; font-weight: 600; letter-spacing: 0.01em;
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; text-align: center;
+    color: var(--etv-muted);
   }
   .etv-hidden { visibility: hidden; pointer-events: none; height: 0 !important; overflow: hidden; margin: 0 !important; padding: 0 !important; min-height: 0 !important; }
 `;
@@ -602,19 +720,30 @@ const EDITOR_STYLES = `
 // ── SVG D-pad builder ─────────────────────────────────────────────────────────
 
 function buildSvgDpad(cmds, getHass, entityId) {
-  const cx = 120, cy = 120, R = 112, r = 40, gapDeg = 5;
-  const toRad = d => d * Math.PI / 180;
+  const cx = 120, cy = 120, R = 112, rBtn = 38, gap = 5, d = gap / 2, Ri = rBtn + gap;
+  const toRad = x => x * Math.PI / 180;
+  // Corner where a petal's straight edge (a line offset by gap/2 from the
+  // neighbour bisector) meets the circle of the given radius. Because the
+  // edges are true parallel lines and the inner boundary hugs the button,
+  // every gap ends up the same constant width.
+  function corner(thetaB, rho, mid) {
+    // Short signed angle (thetaB -> mid). The edge is pushed into its own
+    // petal so adjacent petals leave the constant gap between them; the raw
+    // comparison is wrong whenever thetaB wraps past 360.
+    const rel = ((mid - thetaB + 540) % 360) - 180;
+    const s = rel > 0 ? 1 : -1;
+    const phi = thetaB + s * Math.asin(d / rho) * 180 / Math.PI;
+    return { x: cx + rho * Math.cos(toRad(phi)), y: cy + rho * Math.sin(toRad(phi)) };
+  }
   function petalPath(mid) {
-    const half = 45 - gapDeg / 2;
-    const a1 = toRad(mid - half), a2 = toRad(mid + half);
-    const x1 = cx+r*Math.cos(a1), y1 = cy+r*Math.sin(a1);
-    const x2 = cx+R*Math.cos(a1), y2 = cy+R*Math.sin(a1);
-    const x3 = cx+R*Math.cos(a2), y3 = cy+R*Math.sin(a2);
-    const x4 = cx+r*Math.cos(a2), y4 = cy+r*Math.sin(a2);
-    return `M${x1},${y1} L${x2},${y2} A${R},${R} 0 0,1 ${x3},${y3} L${x4},${y4} A${r},${r} 0 0,0 ${x1},${y1} Z`;
+    const A = corner(mid - 45, Ri, mid);
+    const B = corner(mid - 45, R, mid);
+    const C = corner(mid + 45, R, mid);
+    const D = corner(mid + 45, Ri, mid);
+    return `M${A.x},${A.y} L${B.x},${B.y} A${R},${R} 0 0,1 ${C.x},${C.y} L${D.x},${D.y} A${Ri},${Ri} 0 0,0 ${A.x},${A.y} Z`;
   }
   function arrowPoly(mid, dist) {
-    const rad = toRad(mid), px = cx+dist*Math.cos(rad), py = cy+dist*Math.sin(rad), s = 9;
+    const rad = toRad(mid), px = cx+dist*Math.cos(rad), py = cy+dist*Math.sin(rad), s = 7;
     const tx = px+s*Math.cos(rad), ty = py+s*Math.sin(rad);
     const b1x = px-s*Math.cos(rad)+s*Math.cos(rad+Math.PI/2), b1y = py-s*Math.sin(rad)+s*Math.sin(rad+Math.PI/2);
     const b2x = px-s*Math.cos(rad)+s*Math.cos(rad-Math.PI/2), b2y = py-s*Math.sin(rad)+s*Math.sin(rad-Math.PI/2);
@@ -628,9 +757,9 @@ function buildSvgDpad(cmds, getHass, entityId) {
     { id:'petalGrad',       cx:'50%',cy:'50%',r:'70%', s1:'rgba(255,255,255,0.14)', s2:'rgba(255,255,255,0.05)' },
     { id:'petalGradHover',  cx:'50%',cy:'50%',r:'70%', s1:'rgba(255,255,255,0.24)', s2:'rgba(255,255,255,0.12)' },
     { id:'petalGradActive', cx:'50%',cy:'50%',r:'70%', s1:'rgba(255,255,255,0.32)', s2:'rgba(255,255,255,0.18)' },
-    { id:'centerGrad',      cx:'40%',cy:'35%',r:'65%', s1:'rgba(255,255,255,0.18)', s2:'rgba(255,255,255,0.07)' },
-    { id:'centerGradHover', cx:'40%',cy:'35%',r:'65%', s1:'rgba(255,255,255,0.28)', s2:'rgba(255,255,255,0.14)' },
-    { id:'centerGradActive',cx:'40%',cy:'35%',r:'65%', s1:'rgba(255,255,255,0.38)', s2:'rgba(255,255,255,0.22)' },
+    { id:'centerGrad',      cx:'40%',cy:'35%',r:'65%', s1:'rgba(170,110,255,0.16)', s2:'rgba(120,60,220,0.05)' },
+    { id:'centerGradHover', cx:'40%',cy:'35%',r:'65%', s1:'rgba(185,125,255,0.24)', s2:'rgba(140,75,230,0.12)' },
+    { id:'centerGradActive',cx:'40%',cy:'35%',r:'65%', s1:'rgba(195,140,255,0.32)', s2:'rgba(155,95,240,0.18)' },
   ];
   gradDefs.forEach(({ id, cx: gcx, cy: gcy, r: gr, s1, s2 }) => {
     const g = document.createElementNS(NS, 'radialGradient');
@@ -640,9 +769,12 @@ function buildSvgDpad(cmds, getHass, entityId) {
     g.appendChild(st1); g.appendChild(st2); defs.appendChild(g);
   });
   svg.appendChild(defs);
+  const disc = document.createElementNS(NS, 'circle');
+  disc.setAttribute('cx', cx); disc.setAttribute('cy', cy); disc.setAttribute('r', R); disc.setAttribute('class', 'dpad-disc');
+  svg.appendChild(disc);
   [{ key:'up', mid:270 }, { key:'right', mid:0 }, { key:'down', mid:90 }, { key:'left', mid:180 }]
     .forEach(p => {
-      const dist = (r + R) / 2;
+      const dist = (Ri + R) / 2;
       const path = document.createElementNS(NS, 'path');
       path.setAttribute('d', petalPath(p.mid)); path.setAttribute('class', 'dpad-petal');
       path.addEventListener('click', () => sendCmd(getHass(), entityId, cmds[p.key]));
@@ -652,7 +784,7 @@ function buildSvgDpad(cmds, getHass, entityId) {
       svg.appendChild(arrow);
     });
   const circle = document.createElementNS(NS, 'circle');
-  circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', r - 2);
+  circle.setAttribute('cx', cx); circle.setAttribute('cy', cy); circle.setAttribute('r', rBtn);
   circle.setAttribute('class', 'dpad-center');
   circle.addEventListener('click', () => sendCmd(getHass(), entityId, cmds.select));
   svg.appendChild(circle);
@@ -670,13 +802,14 @@ const NUM_KEYS = [
   { digit: '7', label: 'PQRS'},{ digit: '8', label: 'TUV' }, { digit: '9', label: 'WXYZ' },
 ];
 
-function buildNumpad(getHass, entityId, onBack) {
+function buildNumpad(getHass, entityId, onBack, tvType) {
+  const digitCmd = d => tvType === 'roku' ? `Lit_${d}` : d;
   const grid = document.createElement('div');
   grid.className = 'numpad-grid';
   NUM_KEYS.forEach(({ digit, label }) => {
     const btn = document.createElement('div'); btn.className = 'num-btn';
     btn.innerHTML = `<span class="num-digit">${digit}</span>${label ? `<span class="num-label">${label}</span>` : ''}`;
-    btn.addEventListener('click', () => sendCmd(getHass(), entityId, digit));
+    btn.addEventListener('click', () => sendCmd(getHass(), entityId, digitCmd(digit)));
     grid.appendChild(btn);
   });
   const backCell = document.createElement('div'); backCell.className = 'num-back';
@@ -684,8 +817,40 @@ function buildNumpad(getHass, entityId, onBack) {
   backCell.addEventListener('click', () => onBack()); grid.appendChild(backCell);
   const zeroBtn = document.createElement('div'); zeroBtn.className = 'num-btn';
   zeroBtn.innerHTML = `<span class="num-digit">0</span><span class="num-label">+</span>`;
-  zeroBtn.addEventListener('click', () => sendCmd(getHass(), entityId, '0')); grid.appendChild(zeroBtn);
+  zeroBtn.addEventListener('click', () => sendCmd(getHass(), entityId, digitCmd('0'))); grid.appendChild(zeroBtn);
   const spacer = document.createElement('div'); spacer.className = 'num-spacer'; grid.appendChild(spacer);
+  return grid;
+}
+
+// ── Source grid builder (overlay) ─────────────────────────────────────────────
+
+function buildSourceGrid(cfg, getHass, onExit) {
+  const tvType = cfg.tv_type || 'generic';
+  const hdmiParse = parseInt(cfg.hdmi_inputs, 10);
+  const hdmiCount = Number.isFinite(hdmiParse) ? Math.max(0, Math.min(8, hdmiParse)) : 4;
+  const grid = document.createElement('div');
+  grid.className = 'source-grid';
+  const add = (label, cmd) => {
+    const btn = document.createElement('div'); btn.className = 'src-btn';
+    btn.innerHTML = `<span class="src-label">${label}</span>`;
+    btn.addEventListener('click', () => { sendCmd(getHass(), cfg.entity, cmd); onExit(); });
+    grid.appendChild(btn);
+  };
+  add('Home', resolveCmd(cfg, 'home'));
+  if (tvType === 'roku') {
+    add('Live TV', 'input_tuner');
+    add('AV', 'input_av1');
+  } else if (tvType === 'google_tv') {
+    add('Input', 'TV_INPUT');
+  }
+  for (let i = 1; i <= hdmiCount; i++) {
+    add(`HDMI ${i}`, tvType === 'roku' ? `input_hdmi${i}` : `TV_INPUT_HDMI_${i}`);
+  }
+  const backCell = document.createElement('div'); backCell.className = 'src-back';
+  backCell.innerHTML = `<ha-icon icon="mdi:arrow-left"></ha-icon>`;
+  backCell.title = 'Back to D-pad';
+  backCell.addEventListener('click', () => onExit());
+  grid.appendChild(backCell);
   return grid;
 }
 
@@ -698,8 +863,8 @@ function buildAppRow(cfg, getHass) {
   appIds.forEach(id => {
     const app = APP_SHORTCUT_MAP[id]; if (!app) return;
     const btn = document.createElement('div'); btn.className = 'app-btn';
-    btn.style.background = app.bg; btn.style.color = app.fg;
-    btn.style.borderColor = `color-mix(in srgb, ${app.bg} 55%, white)`;
+    btn.style.background = `color-mix(in srgb, ${app.bg} 24%, transparent)`;
+    btn.style.borderColor = `color-mix(in srgb, ${app.bg} 42%, transparent)`;
     btn.innerHTML = `<ha-icon icon="${app.icon}"></ha-icon><span>${app.label}</span>`;
     btn.addEventListener('click', () => sendApp(getHass(), cfg, id));
     row.appendChild(btn);
@@ -720,10 +885,16 @@ class EasyTVOverlayEl extends HTMLElement {
     const sr = this.shadowRoot;
     const cmds = buildCmds(cfg);
     let numpadMode = false;
+    let sourceMode = false;
+    let applyFit = () => {};
 
     const style = document.createElement('style');
     style.textContent = OVERLAY_STYLES;
     sr.appendChild(style);
+
+    const stage = document.createElement('div'); stage.className = 'overlay-stage';
+    const inner = document.createElement('div'); inner.className = 'overlay-inner';
+    sr.appendChild(stage); stage.appendChild(inner);
 
     const header = document.createElement('div');
     header.className = 'overlay-header';
@@ -732,12 +903,12 @@ class EasyTVOverlayEl extends HTMLElement {
       <span class="overlay-title">${name}</span>
       <span class="overlay-version">v${CARD_VERSION}</span>
       <div class="close-btn" id="etv-close"><ha-icon icon="mdi:close"></ha-icon></div>`;
-    sr.appendChild(header);
+    inner.appendChild(header);
     sr.querySelector('#etv-close').addEventListener('click', () => this._requestClose());
 
     const body = document.createElement('div');
     body.className = 'overlay-body';
-    sr.appendChild(body);
+    inner.appendChild(body);
 
     const powerRow = document.createElement('div'); powerRow.className = 'power-row';
     const powerBtn = document.createElement('div'); powerBtn.className = 'power-btn';
@@ -746,7 +917,11 @@ class EasyTVOverlayEl extends HTMLElement {
     powerRow.appendChild(powerBtn);
     const sourceBtn = document.createElement('div'); sourceBtn.className = 'source-btn';
     sourceBtn.innerHTML = `<ha-icon icon="mdi:import"></ha-icon>`; sourceBtn.title = 'Source';
-    sourceBtn.addEventListener('click', () => sendCmd(getHass(), cfg.entity, cmds.source));
+    sourceBtn.addEventListener('click', () => {
+      if (sourceMode) { exitSource(); return; }
+      if (numpadMode) exitNumpad();
+      enterSource();
+    });
     powerRow.appendChild(sourceBtn);
     body.appendChild(powerRow);
 
@@ -756,6 +931,7 @@ class EasyTVOverlayEl extends HTMLElement {
       cornerBtnEls.forEach(b => b.classList.add('etv-hidden'));
       mediaSection.classList.add('etv-hidden');
       appRowEl && appRowEl.classList.add('etv-hidden');
+      applyFit();
     };
     const exitNumpad = () => {
       numpadMode = false; dpadWrap.innerHTML = ''; dpadWrap.appendChild(navSvg);
@@ -763,18 +939,41 @@ class EasyTVOverlayEl extends HTMLElement {
       cornerBtnEls.forEach(b => b.classList.remove('etv-hidden'));
       mediaSection.classList.remove('etv-hidden');
       appRowEl && appRowEl.classList.remove('etv-hidden');
+      applyFit();
+    };
+    const enterSource = () => {
+      sourceMode = true;
+      if (numpadMode) exitNumpad();
+      dpadWrap.innerHTML = ''; dpadWrap.appendChild(sourceGrid);
+      dpadScene.classList.add('source-mode'); toggleBtn.classList.add('etv-hidden');
+      cornerBtnEls.forEach(b => b.classList.add('etv-hidden'));
+      mediaSection.classList.add('etv-hidden');
+      appRowEl && appRowEl.classList.add('etv-hidden');
+      applyFit();
+    };
+    const exitSource = () => {
+      sourceMode = false; dpadWrap.innerHTML = ''; dpadWrap.appendChild(navSvg);
+      dpadScene.classList.remove('source-mode'); toggleBtn.classList.remove('etv-hidden');
+      cornerBtnEls.forEach(b => b.classList.remove('etv-hidden'));
+      mediaSection.classList.remove('etv-hidden');
+      appRowEl && appRowEl.classList.remove('etv-hidden');
+      applyFit();
     };
 
     const dpadScene = document.createElement('div'); dpadScene.className = 'dpad-scene';
     const dpadWrap = document.createElement('div'); dpadWrap.className = 'dpad-wrap';
     const navSvg = buildSvgDpad(cmds, getHass, cfg.entity);
-    const numGrid = buildNumpad(getHass, cfg.entity, exitNumpad);
+    const numGrid = buildNumpad(getHass, cfg.entity, exitNumpad, cfg.tv_type);
+    const sourceGrid = buildSourceGrid(cfg, getHass, exitSource);
     dpadWrap.appendChild(navSvg); dpadScene.appendChild(dpadWrap);
 
     const toggleBtn = document.createElement('div'); toggleBtn.className = 'corner-btn corner-toggle';
     toggleBtn.innerHTML = `<ha-icon icon="mdi:numeric"></ha-icon>`;
     toggleBtn.title = 'Switch to number pad';
-    toggleBtn.addEventListener('click', () => { if (numpadMode) exitNumpad(); else enterNumpad(); });
+    toggleBtn.addEventListener('click', () => {
+      if (sourceMode) exitSource();
+      if (numpadMode) exitNumpad(); else enterNumpad();
+    });
     dpadScene.appendChild(toggleBtn);
 
     const cornerBtnsData = [
@@ -833,6 +1032,40 @@ class EasyTVOverlayEl extends HTMLElement {
       appRowEl = buildAppRow(cfg, getHass);
       body.appendChild(appRowEl);
     }
+
+    applyFit = () => {
+      const winW = window.innerWidth;
+      const winH = window.innerHeight;
+      const availW = Math.max(220, winW - 24);
+      const availH = Math.max(220, winH - 24);
+      inner.style.width = OVERLAY_DESIGN_WIDTH + 'px';
+      inner.style.transform = 'none';
+      stage.style.width = OVERLAY_DESIGN_WIDTH + 'px';
+      stage.style.height = 'auto';
+      const naturalH = inner.offsetHeight;
+      const scale = Math.max(0.5, Math.min(
+        availW / OVERLAY_DESIGN_WIDTH,
+        availH / naturalH,
+        OVERLAY_MAX_SCALE
+      ));
+      inner.style.transform = `scale(${scale})`;
+      stage.style.width = `${Math.round(OVERLAY_DESIGN_WIDTH * scale)}px`;
+      stage.style.height = `${Math.round(naturalH * scale)}px`;
+    };
+    applyFit();
+
+    const onViewportChange = () => applyFit();
+    window.addEventListener('resize', onViewportChange);
+    window.addEventListener('orientationchange', onViewportChange);
+    this._removeViewportListeners = () => {
+      window.removeEventListener('resize', onViewportChange);
+      window.removeEventListener('orientationchange', onViewportChange);
+    };
+  }
+
+  disconnectedCallback() {
+    if (this._removeViewportListeners) this._removeViewportListeners();
+    this._removeViewportListeners = null;
   }
 }
 
@@ -970,9 +1203,6 @@ class EasyTVCard extends HTMLElement {
     overlay.open(cfg, getHass, name);
     this._overlayEl = overlay;
     overlay.addEventListener('etv-close', () => this._closeOverlay());
-    overlay.addEventListener('click', e => {
-      if (e.composedPath()[0] === overlay) this._closeOverlay();
-    });
   }
 
   _closeOverlay() {
@@ -1070,6 +1300,10 @@ class EasyTVCardEditor extends HTMLElement {
         <div class="field-wrap" id="roku-mp-wrap" style="${(cfg.tv_type || 'google_tv') === 'roku' ? '' : 'display:none'}">
           <label>Roku media player entity</label>
           <ha-entity-picker data-key="media_player_entity" allow-custom-entity></ha-entity-picker>
+        </div>
+        <div class="field-wrap">
+          <label>HDMI inputs in source menu</label>
+          <input class="etv-input" data-key="hdmi_inputs" type="number" min="0" max="8" step="1" value="${cfg.hdmi_inputs !== undefined ? cfg.hdmi_inputs : 4}">
         </div>
       </div>
     `;
@@ -1176,9 +1410,44 @@ class EasyTVCardEditor extends HTMLElement {
           <label>Show app shortcuts</label>
           <ha-switch data-key="show_apps"></ha-switch>
         </div>
+        <div style="font-size:11px;color:var(--secondary-text-color,rgba(255,255,255,0.5));margin-bottom:4px;">
+          Toggle which app shortcuts appear.
+        </div>
+        <div id="app-order-list" style="display:flex;flex-direction:column;gap:6px;"></div>
       </div>
     `;
     panels.appendChild(overlayPanel);
+
+    // ── Wire up app shortcut visibility list
+    {
+      const enabledApps = cfg.apps !== undefined ? [...cfg.apps] : [...DEFAULT_APPS];
+      const listEl = overlayPanel.querySelector('#app-order-list');
+      const saveAppConfig = () => {
+        const on = [...listEl.querySelectorAll('[data-app-id]')]
+          .filter(r => r.querySelector('ha-switch').checked)
+          .map(r => r.dataset.appId);
+        this._config = { ...this._config, apps: on };
+        this._fireChange();
+      };
+      APP_SHORTCUTS.forEach(app => {
+        const row = document.createElement('div');
+        row.dataset.appId = app.id;
+        row.style.cssText = 'display:flex;align-items:center;gap:8px;padding:6px 8px;border-radius:8px;background:var(--secondary-background-color,rgba(255,255,255,0.04));border:1px solid var(--divider-color,rgba(255,255,255,0.08));';
+        const iconEl = document.createElement('ha-icon');
+        iconEl.setAttribute('icon', app.icon);
+        iconEl.style.cssText = `--mdc-icon-size:18px;flex-shrink:0;color:${app.fg || '#fff'};border-radius:4px;padding:2px;background:${app.bg || 'transparent'};`;
+        row.appendChild(iconEl);
+        const labelEl = document.createElement('span');
+        labelEl.textContent = app.label;
+        labelEl.style.cssText = 'flex:1;font-size:13px;color:var(--primary-text-color,#fff);';
+        row.appendChild(labelEl);
+        const sw = document.createElement('ha-switch');
+        sw.checked = enabledApps.includes(app.id);
+        sw.addEventListener('change', () => saveAppConfig());
+        row.appendChild(sw);
+        listEl.appendChild(row);
+      });
+    }
 
     sr.appendChild(panels);
 
@@ -1250,6 +1519,6 @@ window.customCards.push({
 });
 
 console.info(
-  '%c EasyTV Card v1.0.13 ',
+  '%c EasyTV Card v1.0.31 ',
   'color:#fff;background:#1976d2;font-weight:bold;border-radius:4px;padding:2px 6px;'
 );
