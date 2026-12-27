@@ -1,7 +1,7 @@
-// EasyTV Card v1.0.31
+// EasyTV Card v1.0.32
 // https://github.com/LayzeeAutomation/EasyTV
 
-const CARD_VERSION = '1.0.31';
+const CARD_VERSION = '1.0.32';
 
 // The overlay renders at a fixed design width, then scales evenly to fit the
 // viewport height and width without losing its proportions.
@@ -167,14 +167,34 @@ function buildCmds(cfg) {
   return out;
 }
 
+// Light haptic tap in the HA companion apps (ignored in browsers).
+let HAPTICS_ON = true;
+function haptic(type = 'light') {
+  if (!HAPTICS_ON) return;
+  window.dispatchEvent(new CustomEvent('haptic', { detail: type }));
+}
+
+// Apply `style_vars` ({ '--etv-accent': '#fff', ... }) as inline custom
+// properties. Inline values on the host win over the :host defaults, which is
+// the only way to theme the overlay: it lives on <body>, out of card-mod's reach.
+function applyStyleVars(el, cfg) {
+  const vars = cfg && cfg.style_vars;
+  if (!vars || typeof vars !== 'object') return;
+  Object.entries(vars).forEach(([k, v]) => {
+    if (typeof k === 'string' && k.startsWith('--')) el.style.setProperty(k, String(v));
+  });
+}
+
 function sendCmd(hass, entityId, cmd) {
   if (!cmd || !hass || !entityId) return;
+  haptic('light');
   hass.callService('remote', 'send_command', { entity_id: entityId, command: cmd });
 }
 
 function sendApp(hass, cfg, appId) {
   const app    = APP_SHORTCUT_MAP[appId];
   if (!app || !hass) return;
+  haptic('light');
   const tvType = cfg.tv_type || 'generic';
 
   if (tvType === 'roku') {
@@ -329,7 +349,7 @@ const OVERLAY_STYLES = `
     display: flex; align-items: flex-start; justify-content: center; overflow: hidden;
     font-family: var(--paper-font-body1_-_font-family, sans-serif);
     animation: etvFadeIn 0.2s ease;
-    background: rgba(10,10,18,0.65);
+    background: var(--etv-overlay-bg);
     backdrop-filter: blur(32px) saturate(1.4);
     -webkit-backdrop-filter: blur(32px) saturate(1.4);
     --etv-text:       #ffffff;
@@ -340,6 +360,11 @@ const OVERLAY_STYLES = `
     --etv-border:     rgba(255,255,255,0.13);
     --etv-highlight:  rgba(255,255,255,0.18);
     --etv-accent:     #1976d2;
+    --etv-ok-bg:      rgba(150,90,255,0.15);
+    --etv-ok-border:  rgba(170,120,255,0.35);
+    --etv-ok-hover:   rgba(150,90,255,0.26);
+    --etv-ok-active:  rgba(150,90,255,0.38);
+    --etv-overlay-bg: rgba(10,10,18,0.65);
     --etv-radius-btn: 14px;
     --etv-power-bg:      rgba(220,50,50,0.18);
     --etv-power-border:  rgba(220,50,50,0.5);
@@ -456,14 +481,14 @@ const OVERLAY_STYLES = `
   }
   .dpad-petal:active { fill: url(#petalGradActive); }
   .dpad-center {
-    fill: rgba(150,90,255,0.15); stroke: rgba(170,120,255,0.35); stroke-width: 1;
+    fill: var(--etv-ok-bg); stroke: var(--etv-ok-border); stroke-width: 1;
     cursor: pointer; transition: fill 0.15s; -webkit-tap-highlight-color: transparent;
     filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
   }
   @media (hover: hover) and (pointer: fine) {
-    .dpad-center:hover  { fill: rgba(150,90,255,0.26); }
+    .dpad-center:hover  { fill: var(--etv-ok-hover); }
   }
-  .dpad-center:active { fill: rgba(150,90,255,0.38); }
+  .dpad-center:active { fill: var(--etv-ok-active); }
   .dpad-arrow-icon { fill: rgba(255,255,255,0.75); pointer-events: none; }
   .dpad-ok { fill: rgba(255,255,255,0.85); font-size: 14px; font-weight: 700; pointer-events: none; dominant-baseline: middle; text-anchor: middle; }
   .numpad-grid { display: grid; grid-template-columns: repeat(3, 1fr); gap: 10px; width: 100%; box-sizing: border-box; }
@@ -891,6 +916,7 @@ class EasyTVOverlayEl extends HTMLElement {
     const style = document.createElement('style');
     style.textContent = OVERLAY_STYLES;
     sr.appendChild(style);
+    applyStyleVars(this, cfg);
 
     const stage = document.createElement('div'); stage.className = 'overlay-stage';
     const inner = document.createElement('div'); inner.className = 'overlay-inner';
@@ -901,7 +927,7 @@ class EasyTVOverlayEl extends HTMLElement {
     header.innerHTML = `
       <ha-icon icon="mdi:television"></ha-icon>
       <span class="overlay-title">${name}</span>
-      <span class="overlay-version">v${CARD_VERSION}</span>
+      ${cfg.show_version === false ? '' : `<span class="overlay-version">v${CARD_VERSION}</span>`}
       <div class="close-btn" id="etv-close"><ha-icon icon="mdi:close"></ha-icon></div>`;
     inner.appendChild(header);
     sr.querySelector('#etv-close').addEventListener('click', () => this._requestClose());
@@ -1105,6 +1131,41 @@ class EasyTVCard extends HTMLElement {
     if (!config.entity) throw new Error('EasyTV: entity is required');
     this._config = config;
     this._overlayOpen = false;
+    HAPTICS_ON = config.haptics !== false;
+    if (this.isConnected) this._checkHash();
+  }
+
+  // `overlay_hash: '#bedroom-remote'` opens the full remote whenever the URL
+  // hash matches, so any button (navigate to the hash) can open it, the way
+  // Bubble Card pop-ups work. Leaving the hash closes it again.
+  connectedCallback() {
+    if (!this._onHash) this._onHash = () => this._checkHash();
+    window.addEventListener('hashchange', this._onHash);
+    window.addEventListener('location-changed', this._onHash);
+    this._checkHash();
+  }
+
+  disconnectedCallback() {
+    if (this._onHash) {
+      window.removeEventListener('hashchange', this._onHash);
+      window.removeEventListener('location-changed', this._onHash);
+    }
+  }
+
+  _checkHash() {
+    const hash = this._config && this._config.overlay_hash;
+    if (!hash) return;
+    const want = hash.startsWith('#') ? hash : '#' + hash;
+    // Defer so HA's router has updated location before we read it.
+    setTimeout(() => {
+      const match = window.location.hash === want;
+      if (match && !this._overlayOpen && !document.querySelector('easytv-overlay-el')) {
+        this._openOverlay();
+        this._openedByHash = true;
+      } else if (!match && this._overlayOpen && this._openedByHash) {
+        this._closeOverlay();
+      }
+    }, 0);
   }
 
   static getConfigElement() { return document.createElement('easytv-card-editor'); }
@@ -1118,6 +1179,7 @@ class EasyTVCard extends HTMLElement {
     const cardType = cfg.card_type || 'single';
 
     sr.innerHTML = '';
+    applyStyleVars(this, cfg);
 
     const s = document.createElement('style');
     s.textContent = CARD_STYLES;
@@ -1208,6 +1270,15 @@ class EasyTVCard extends HTMLElement {
   _closeOverlay() {
     if (this._overlayEl) { this._overlayEl.remove(); this._overlayEl = null; }
     this._overlayOpen = false;
+    if (this._openedByHash) {
+      this._openedByHash = false;
+      const hash = this._config && this._config.overlay_hash;
+      const want = hash && (hash.startsWith('#') ? hash : '#' + hash);
+      if (want && window.location.hash === want) {
+        history.replaceState(history.state, '', window.location.pathname + window.location.search);
+        window.dispatchEvent(new CustomEvent('location-changed', { detail: { replace: true } }));
+      }
+    }
   }
 
   getCardSize() { return this._config?.card_type === 'double' ? 2 : 1; }
@@ -1519,6 +1590,6 @@ window.customCards.push({
 });
 
 console.info(
-  '%c EasyTV Card v1.0.31 ',
+  '%c EasyTV Card v' + CARD_VERSION + ' ',
   'color:#fff;background:#1976d2;font-weight:bold;border-radius:4px;padding:2px 6px;'
 );
